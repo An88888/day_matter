@@ -24,13 +24,14 @@ from scrape import scrape_bp
 from services import redis_client
 from cache import cache
 from message import msg_send_all
+from pytz import timezone
 
 
 def create_app():
     load_dotenv()
     app = Flask(__name__)
     # 创建一个 BackgroundScheduler 实例
-    scheduler = BackgroundScheduler()
+    scheduler = BackgroundScheduler(timezone=timezone('Asia/Shanghai'))
     CORS(app, resources={
         r"/*": {"origins": [
             # "http://127.0.0.1:51740",
@@ -91,9 +92,13 @@ def create_app():
 
     def scheduled_task():
         with app.app_context():
-            msg_send_all()
+            try:
+                msg_send_all()
+                app.logger.error("========add_task_erroe")
+            except Exception as e:
+                app.logger.error("Error executing scheduled task: %s", e)
 
-    scheduler.add_job(scheduled_task, 'cron', hour=14, minute=5)
+    scheduler.add_job(scheduled_task, 'cron', hour=17, minute=40)
 
     # 启动调度器
     scheduler.start()
